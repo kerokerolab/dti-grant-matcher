@@ -419,6 +419,7 @@
           </h2>
           <span class="text-xs sm:text-sm text-slate-300">
             （🎯 依歷史過件率折算・預估入袋約 <strong id="countUpExpectedMan" class="font-mono text-amber-300">0</strong> 萬元）
+            <span id="estimateScopeNote" hidden>（不含 SIIR）</span>
           </span>
         </div>
 
@@ -1487,24 +1488,26 @@
       },
       {
             "id": "MOEA-DOC-SIIR",
-            "title": "經濟部商業發展署「服務業創新研發計畫 (SIIR)」",
+            "title": "經濟部商業發展署「116 年度服務業創新研發計畫 (SIIR)」",
             "authority": "經濟部商業發展署",
             "level": "central",
             "levelLabel": "中央部會",
             "category": "rd_innov",
             "categoryLabel": "02 企業研發創新",
-            "shortHighlight": "商業服務業專屬研發補助！以「智慧化」與「低碳化」雙軸轉型為核心，個別創新最高 150 萬、合作創新最高 500 萬。",
-            "easyTag": "🟢 服務業研發首選 · 商業與公司登記皆可",
-            "maxSubsidyMan": 500,
+            "shortHighlight": "支持智慧創新服務與低碳永續服務。本卡僅列一般單家企業個別創新額度；其他類別請見官方公告。",
+            "easyTag": "116 年度 · 一般單家企業個別創新",
+            "maxSubsidyMan": 150,
             "perEmployeeCapMan": null,
-            "subsidyRatio": "個別創新每案最高 150 萬元；合作創新（3家以上）最高 500 萬元（補助上限 50%）",
+            "subsidyRatio": "一般單家企業個別創新，每案補助上限新臺幣 150 萬元；實際核定與自籌條件依官方簡章。",
             "difficulty": "中等（強調商業模式可行性與智慧／低碳創新應用，未曾獲 SIIR 者優先）",
             "easeWeight": 0.6,
-            "deadline": "每年第 1 季公告受理（可提前備妥智慧低碳商模計畫書）",
+            "deadline": "2027/01/27 17:30（台灣時間）截止",
+            "deadlineAt": "2027-01-27T17:30:00+08:00",
+            "showFundingEstimate": false,
             "urgencyWeight": 8,
             "isExpired": false,
-            "officialUrl": "https://startup.sme.gov.tw/home/upload/downloads/20251219110015smd.pdf",
-            "secondaryUrl": "https://www.smebiz.org.tw/",
+            "officialUrl": "https://gcis.nat.gov.tw/neo-s/Web/News_Content.aspx?p=dfca5a74-c240-4134-a73d-37c6024a83eb",
+            "secondaryUrl": "https://gcis.nat.gov.tw/neo-s/Web/Download_Files01.aspx",
             "rules": {
                   "smeOnly": true,
                   "maxEmployees": null,
@@ -1527,7 +1530,7 @@
                   "SIIR 服務業創新研發計畫書（聚焦智慧化 AI 應用或低碳商業模式）",
                   "最近一年營所稅申報書與最近一期營業稅 401 表、無欠稅證明"
             ],
-            "lastVerifiedAt": "2026-12-19 21:56:33"
+            "lastVerifiedAt": "2026-12-21 00:00:00"
       },
       {
             "id": "MOEA-IDA-TIIP",
@@ -3559,7 +3562,7 @@
     function evaluateGrant(grant) {
       const reasons = [];
       const r = grant.rules || {};
-      const isExpired = Boolean(grant.isExpired);
+      const isExpired = grant.deadlineAt ? Date.now() >= Date.parse(grant.deadlineAt) : Boolean(grant.isExpired);
 
       if (isExpired && state.hideExpired) {
         reasons.push(`本梯次已截止受理（${grant.deadline}）`);
@@ -3609,8 +3612,9 @@
 
       const easeWeight = Number(grant.easeWeight) || 0.6;
       const urgencyWeight = Number(grant.urgencyWeight) || 5;
-      const expectedValueMan = Math.round(dynamicMaxMan * easeWeight * 10) / 10;
-      const rankScore = expectedValueMan * (1 + urgencyWeight * 0.05);
+      const weightedAmount = Math.round(dynamicMaxMan * easeWeight * 10) / 10;
+      const expectedValueMan = grant.showFundingEstimate === false ? null : weightedAmount;
+      const rankScore = weightedAmount * (1 + urgencyWeight * 0.05);
 
       return {
         grant,
@@ -4642,11 +4646,11 @@
               <div class="p-3.5 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-between">
                 <div>
                   <div class="text-xs font-bold text-orange-700">${g.authority}</div>
-                  <div class="text-xl font-extrabold text-emerald-700 font-mono mt-0.5">最高補助 NT$ ${targetItem.dynamicMaxMan.toLocaleString()} 萬元</div>
+                  <div class="text-xl font-extrabold text-emerald-700 font-mono mt-0.5">${g.showFundingEstimate === false ? "一般單家申請上限" : "最高補助"} NT$ ${targetItem.dynamicMaxMan.toLocaleString()} 萬元</div>
                 </div>
-                <span class="px-2.5 py-1 rounded-lg bg-white text-orange-800 font-mono text-xs font-bold border border-orange-200">
+                ${targetItem.expectedValueMan === null ? "" : `<span class="px-2.5 py-1 rounded-lg bg-white text-orange-800 font-mono text-xs font-bold border border-orange-200">
                   🎯 預估入袋 ${targetItem.expectedValueMan} 萬
-                </span>
+                </span>`}
               </div>
 
               <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
@@ -4904,7 +4908,9 @@
 
       const top3 = shownEligible.slice(0, 3);
       const totalMaxMan = Math.round(shownEligible.reduce((acc, x) => acc + x.dynamicMaxMan, 0) * 10) / 10;
-      const totalExpectedMan = Math.round(shownEligible.reduce((acc, x) => acc + x.expectedValueMan, 0) * 10) / 10;
+      const estimateNote = document.getElementById("estimateScopeNote");
+      if (estimateNote) estimateNote.hidden = !shownEligible.some(x => x.expectedValueMan === null);
+      const totalExpectedMan = Math.round(shownEligible.reduce((acc, x) => acc + (x.expectedValueMan ?? 0), 0) * 10) / 10;
 
       if (animateNumbers) {
         animateCountUp("countUpCases", shownEligible.length, 1100, false);
@@ -4949,7 +4955,7 @@
               <span class="text-xs text-blue-200">最高補助</span>
               <span class="text-lg sm:text-xl font-extrabold text-amber-300 font-mono ml-1">${item.dynamicMaxMan.toLocaleString()} 萬</span>
             </div>
-            <span class="text-xs font-semibold text-emerald-300">🎯 預估入袋 ${item.expectedValueMan} 萬 ➔</span>
+            ${item.expectedValueMan === null ? "" : `<span class="text-xs font-semibold text-emerald-300">🎯 預估入袋 ${item.expectedValueMan} 萬 ➔</span>`}
           </div>
         </div>
       `).join("");
@@ -4964,11 +4970,11 @@
           <div class="space-y-1">
             <div class="flex justify-between text-xs sm:text-sm">
               <span class="font-semibold text-white truncate max-w-md">${item.grant.title}</span>
-              <span class="font-mono text-slate-300">上限 <strong class="text-blue-300">${item.dynamicMaxMan}萬</strong> / 期望值 <strong class="text-emerald-300">${item.expectedValueMan}萬</strong></span>
+              <span class="font-mono text-slate-300">上限 <strong class="text-blue-300">${item.dynamicMaxMan}萬</strong>${item.expectedValueMan === null ? "" : ` / 期望值 <strong class="text-emerald-300">${item.expectedValueMan}萬</strong>`}</span>
             </div>
             <div class="w-full bg-slate-800 h-3 rounded-lg overflow-hidden flex flex-col justify-center p-0.5 gap-0.5">
               <div class="bg-blue-500 h-1 rounded" style="width: ${capPct}%"></div>
-              <div class="bg-emerald-400 h-1 rounded" style="width: ${expPct}%"></div>
+              ${item.expectedValueMan === null ? "" : `<div class="bg-emerald-400 h-1 rounded" style="width: ${expPct}%"></div>`}
             </div>
           </div>
         `;
@@ -5030,11 +5036,11 @@
 
               <div class="flex flex-row md:flex-col items-center md:items-end justify-between gap-3 pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 shrink-0">
                 <div class="text-left md:text-right">
-                  <div class="text-xs font-bold text-slate-500">最高補助上限</div>
+                  <div class="text-xs font-bold text-slate-500">${g.showFundingEstimate === false ? "一般單家申請上限" : "最高補助上限"}</div>
                   <div class="text-xl sm:text-2xl font-extrabold text-emerald-700 font-mono">
                     NT$ ${item.dynamicMaxMan.toLocaleString()} 萬元
                   </div>
-                  <div class="text-xs text-slate-500">權重期望值約 <strong class="text-blue-700">${item.expectedValueMan} 萬</strong></div>
+                  ${item.expectedValueMan === null ? "" : `<div class="text-xs text-slate-500">權重期望值約 <strong class="text-blue-700">${item.expectedValueMan} 萬</strong></div>`}
                 </div>
 
                 <a
@@ -5043,7 +5049,7 @@
                   rel="noopener noreferrer"
                   class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm sm:text-base transition shadow-sm flex items-center gap-1.5 whitespace-nowrap"
                 >
-                  <span>🔗 前往計畫申辦入口</span>
+                  <span>${g.showFundingEstimate === false ? "🔗 116 年度官方公告" : "🔗 前往計畫申辦入口"}</span>
                   <span>↗</span>
                 </a>
               </div>
@@ -5056,7 +5062,7 @@
               >
                 <span>${isExpanded ? '➖ 收合申請細節與檢核表 ▴' : '➕ 點選展開：申請條件、防雷提醒與應備文件 ▾'}</span>
               </button>
-              <span class="text-xs font-mono text-slate-500">⏰ ${g.deadline}｜過件簡易度權重 ${Math.round(item.easeWeight * 100)}%</span>
+              <span class="text-xs font-mono text-slate-500">⏰ ${g.deadline}${item.expectedValueMan === null ? "" : `｜過件簡易度權重 ${Math.round(item.easeWeight * 100)}%`}</span>
             </div>
 
             <div class="${isExpanded ? 'block' : 'hidden'} mt-3.5 pt-3.5 border-t border-slate-200 space-y-3.5 text-sm sm:text-base bg-slate-50 p-4 rounded-2xl">
@@ -5464,16 +5470,17 @@
       if (!ev) return;
       const shownEligible = ev.shownEligible || [];
       const totalMaxWan = Math.round(shownEligible.reduce((acc, x) => acc + x.dynamicMaxMan, 0) * 10) / 10;
-      const totalExpectedWan = Math.round(shownEligible.reduce((acc, x) => acc + x.expectedValueMan, 0) * 10) / 10;
+      const hasExcludedEstimate = shownEligible.some(x => x.expectedValueMan === null);
+      const totalExpectedWan = Math.round(shownEligible.reduce((acc, x) => acc + (x.expectedValueMan ?? 0), 0) * 10) / 10;
       const top3 = shownEligible.slice(0, 3);
       const shareUrl = getValidSharePageUrl(true);
-      const top3Text = top3.map((item, idx) => `  ${idx + 1}. ${item.grant.title}（最高 ${item.dynamicMaxMan} 萬／預估入袋 ${item.expectedValueMan} 萬）`).join("\n");
+      const top3Text = top3.map((item, idx) => `  ${idx + 1}. ${item.grant.title}（最高 ${item.dynamicMaxMan} 萬${item.expectedValueMan === null ? "" : `／預估入袋 ${item.expectedValueMan} 萬`}）`).join("\n");
       const ubnDisplay = state.ubn ? `（統編：${state.ubn}）` : "";
       const message = [
         `【2026 政府補助 3D 群島快篩分享】`,
         `🏢 評估單位：${state.companyName}${ubnDisplay}`,
         `✅ 符合資格：共 ${shownEligible.length} 案`,
-        `💰 最高可申請總額：NT$ ${totalMaxWan.toLocaleString()} 萬元（預估入袋約 ${totalExpectedWan.toLocaleString()} 萬元）`,
+        `💰 最高可申請總額：NT$ ${totalMaxWan.toLocaleString()} 萬元（預估入袋約 ${totalExpectedWan.toLocaleString()} 萬元${hasExcludedEstimate ? "，不含 SIIR" : ""}）`,
         ``,
         `📌 優先評估「黃金 3 步組合包」：`,
         top3Text,
@@ -5501,7 +5508,7 @@
       ev.shownEligible.forEach((item, idx) => {
         const g = item.grant;
         lines.push(`${idx + 1}. ${g.title}（${g.authority}）`);
-        lines.push(`   - 最高補助上限：NT$ ${item.dynamicMaxMan} 萬元（${g.subsidyRatio}）｜權重期望值：約 ${item.expectedValueMan} 萬元`);
+        lines.push(`   - 最高補助上限：NT$ ${item.dynamicMaxMan} 萬元（${g.subsidyRatio}）${item.expectedValueMan === null ? "" : `｜權重期望值：約 ${item.expectedValueMan} 萬元`}`);
         lines.push(`   - 申請截止時間：${g.deadline}`);
         lines.push(`   - 專案直連網址：${g.officialUrl}`);
         lines.push(`   - 審查防雷重點：${g.mutualExclusionNote}`);
